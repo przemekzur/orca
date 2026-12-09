@@ -47,6 +47,8 @@
 3 src/main/ai-vault/parse-cache/session-parse-cache-version-files.ts # once per scanner-child database open: probe and prune the few other-version cache files; not Electron main
 1 src/main/ai-vault/parse-cache/session-scanner-sidecar-enrichment.ts
 1 src/main/ai-vault/prompts/session-first-user-prompt-handler.ts
+1 src/main/ai-vault/provider-app-state/codex-thread-state.ts # Codex thread state is read in the foreign SQLite worker; the only sync step is its entry stat at worker spawn
+1 src/main/ai-vault/provider-app-state/provider-app-session-state.ts # Codex thread state is read in the foreign SQLite worker; the only sync step is its entry stat at worker spawn
 4 src/main/ai-vault/scan-service/session-scanner-background.ts
 3 src/main/ai-vault/scan-service/session-scanner-service-entry-path.ts
 11 src/main/ai-vault/scan-service/session-scanner-service-spawn.ts
@@ -484,7 +486,7 @@
 7 src/main/filesystem/owner-only-durable-file-write.ts # Windows only: the addon load (realpathSync, once per process) and a sync DACL read per staged file, plus a second after a failed check; I/O is async
 4 src/main/filesystem/rolling-file-backup.ts # stageRollingFileBackup + commit (same sync copy and rename); the staged-copy rmSync moved into removeFileWithWindowsRetry so Windows AV locks are retried
 1 src/main/foreign-sqlite-readers/foreign-sqlite-reader-entry-path.ts
-6 src/main/foreign-sqlite-readers/foreign-sqlite-reader-spawn.ts # +1: readOpenCodeGoCredential moves the OpenCode Go credential SQLite reads off main (opencode-go-api-key-source.ts was 4 sync SQLite uses); its only sync step is the entry stat at worker spawn
+7 src/main/foreign-sqlite-readers/foreign-sqlite-reader-spawn.ts # +1: readOpenCodeGoCredential moves the OpenCode Go credential SQLite reads off main (opencode-go-api-key-source.ts was 4 sync SQLite uses); +1: readCodexThreadStatesInWorker moves Session History's Codex state_N.sqlite reads off main; the only sync step of each is the entry stat at worker spawn
 6 src/main/gemini/hook-service.ts
 1 src/main/git/command-runner/git-exec-file-sync.ts
 4 src/main/git/command-runner/host-routing/git-command-resolution.ts

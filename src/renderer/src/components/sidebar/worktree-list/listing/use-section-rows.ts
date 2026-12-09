@@ -19,6 +19,8 @@ import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hi
 import { createHostScopedRepoOf } from '../../../../../../shared/sidebar-list/feed/sidebar-feed-index'
 import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
+import { useProviderAppChatsByRepo } from './use-provider-app-chats'
+import { withProviderAppChatRows } from '../../../../../../shared/sidebar-list/provider-app-chat-rows'
 import type { Row } from '../../../../../../shared/sidebar-list/row-types'
 import type { SectionRowsArgs } from './sidebar-list-model'
 import { getLogicalRepoOrderRankById } from '../../../../../../shared/sidebar-list/sections/project-section-order'
@@ -235,9 +237,15 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         : effectiveCollapsedGroups,
     [effectiveCollapsedGroups, hostScopedGroups, hostSectionsMayDraw]
   )
+  const appChatsByRepo = useProviderAppChatsByRepo(repos, defaultHostId, args.groupBy === 'repo')
   const rows: Row[] = useMemo(
-    () => rowPlan.render(rowCollapsedGroups),
-    [rowPlan, rowCollapsedGroups]
+    () =>
+      withProviderAppChatRows(
+        rowPlan.render(rowCollapsedGroups),
+        appChatsByRepo,
+        rowCollapsedGroups
+      ),
+    [rowPlan, rowCollapsedGroups, appChatsByRepo]
   )
   const orderedHostOptions = useMemo(
     () => orderHostSectionOptions(hostOptions, workspaceHostOrder),

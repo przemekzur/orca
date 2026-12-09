@@ -12,6 +12,7 @@ export const AI_VAULT_IPC_CHANNELS = [
   'aiVault:prepareSessionResume',
   'aiVault:prepareSessionHandoff',
   'aiVault:listSubagentSessions',
+  'aiVault:listProviderAppChats',
   'aiVault:getFirstUserPrompt',
   'aiVault:deleteSession',
   'aiVault:searchSessions',

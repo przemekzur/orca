@@ -44,7 +44,8 @@ export function buildMobileAgentHistorySections(
     scope: narrowByPath ? 'workspace' : 'all',
     sort: options.sort,
     activeWorktreePaths: narrowByPath ? options.scopeFilterPaths : [],
-    hideEmptySessions: true
+    hideEmptySessions: true,
+    hideAutomationAndArchived: true
   })
 
   const groups = groupAiVaultSessions(filtered, 'folder')

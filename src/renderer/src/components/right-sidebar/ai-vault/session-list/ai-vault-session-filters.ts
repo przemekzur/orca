@@ -45,6 +45,7 @@ export function useAiVaultPanelSessions(
     sessionProjectById,
     projectLabelByKey,
     hideEmptySessions,
+    hideAutomationAndArchived,
     alwaysHideEmptySessions = false,
     searchHits,
     roomRows = KEEP_ROWS
@@ -79,7 +80,8 @@ export function useAiVaultPanelSessions(
         activeProjectKey,
         sessionProjectById,
         projectLabelByKey,
-        hideEmptySessions: alwaysHideEmptySessions || hideEmptySessions
+        hideEmptySessions: alwaysHideEmptySessions || hideEmptySessions,
+        hideAutomationAndArchived
       })
     )
   }, [
@@ -94,6 +96,7 @@ export function useAiVaultPanelSessions(
     sessionProjectById,
     projectLabelByKey,
     hideEmptySessions,
+    hideAutomationAndArchived,
     alwaysHideEmptySessions,
     hitEvidence,
     roomRows

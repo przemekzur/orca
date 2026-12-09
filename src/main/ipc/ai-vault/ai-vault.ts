@@ -10,6 +10,7 @@ import { resetAiVaultSessionListCacheForTests } from '../../ai-vault/listing/cac
 import type { AiVaultSessionSources } from '../../ai-vault/discovery/ai-vault-scan-roots'
 import { deleteAiVaultSession, registerAiVaultDeleteHandler } from './ai-vault-delete'
 import { listAiVaultSubagentSessions } from './ai-vault-subagent-list'
+import { listProviderAppChats } from '../../ai-vault/provider-app-state/provider-app-chats'
 import {
   aiVaultScanIssueResult,
   cancelledAiVaultListResult,
@@ -276,6 +277,7 @@ export function registerAiVaultHandlers(
     (_event, args?: AiVaultSubagentListArgs): Promise<AiVaultSubagentListResult> =>
       listAiVaultSubagentSessions(args)
   )
+  ipc.handle('aiVault:listProviderAppChats', () => listProviderAppChats())
   ipc.handle('aiVault:getFirstUserPrompt', (_event, args?: AiVaultFirstUserPromptArgs) =>
     handleAiVaultGetFirstUserPrompt(args)
   )

@@ -2,6 +2,7 @@
 
 import type { OpenCodeSessionCursor } from './opencode-binder-sessions-result'
 import type { OpenCodePromptFailureQuery } from './opencode-prompt-failure-result'
+import type { CodexThreadStatesQuery } from './codex-thread-states-result'
 
 type CursorProfileRequest = {
   id: number
@@ -27,11 +28,17 @@ type OpenCodeGoCredentialRequest = {
   dbPath: string
 }
 
+type CodexThreadStatesRequest = CodexThreadStatesQuery & {
+  id: number
+  kind: 'codexThreadStates'
+}
+
 export type ForeignSqliteReaderRequest =
   | CursorProfileRequest
   | OpenCodeBinderSessionsRequest
   | OpenCodePromptFailureRequest
   | OpenCodeGoCredentialRequest
+  | CodexThreadStatesRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
 

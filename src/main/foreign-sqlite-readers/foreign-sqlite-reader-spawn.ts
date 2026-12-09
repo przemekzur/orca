@@ -8,6 +8,7 @@ import { ForeignSqliteReaderClient } from './foreign-sqlite-reader-client'
 import { resolveForeignSqliteReaderEntryPath } from './foreign-sqlite-reader-entry-path'
 import type { BinderSessionRow, OpenCodeSessionCursor } from './opencode-binder-sessions-result'
 import type { OpenCodeGoStoredCredentialRead } from './opencode-go-credential-result'
+import type { CodexThreadStatesQuery, CodexThreadStatesRead } from './codex-thread-states-result'
 import type {
   OpenCodePromptFailureQuery,
   OpenCodePromptFailureResult
@@ -115,6 +116,13 @@ export async function readCursorDesktopProfile(
 /** OpenCode writes this database during every session, so a stat stamp would rarely skip the worker. */
 export function readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
   return getSharedClient().readOpenCodeGoCredential(dbPath)
+}
+
+/** Codex's thread table changes on every turn, so every read goes to the worker. */
+export function readCodexThreadStatesInWorker(
+  query: CodexThreadStatesQuery
+): Promise<CodexThreadStatesRead> {
+  return getSharedClient().readCodexThreadStates(query)
 }
 
 export function readOpenCodePromptFailure(

@@ -36,6 +36,7 @@ import {
 } from '../../parsing/session-scanner-text-normalization'
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { readJsonObjectMembers } from '../../parsing/session-json-object'
+import { CLAUDE_HEADLESS_ENTRYPOINT } from '../../../../shared/agent-launch/startup/claude-chat-entrypoint'
 import {
   CLAUDE_SYNTHETIC_METADATA_FIELDS,
   CLAUDE_SYNTHETIC_MODEL,
@@ -55,6 +56,7 @@ export type ClaudeSessionParseState = {
   generatedTitle: string | null
   firstUserTitle: string | null
   afterLocalCommandCaveat: boolean
+  headless: boolean | null // false once any turn came from an interactive client
 }
 
 export function createClaudeSessionParseState(
@@ -71,22 +73,21 @@ export function createClaudeSessionParseState(
     metaTitle: null,
     generatedTitle: null,
     firstUserTitle: null,
-    afterLocalCommandCaveat: false
+    afterLocalCommandCaveat: false,
+    headless: null
   }
 }
 
 export function cloneClaudeSessionParseState(
   state: ClaudeSessionParseState
 ): ClaudeSessionParseState {
+  // The other fields are primitives.
   return {
+    ...state,
     accumulator: {
       ...state.accumulator,
       previewMessages: [...state.accumulator.previewMessages]
-    },
-    metaTitle: state.metaTitle,
-    generatedTitle: state.generatedTitle,
-    firstUserTitle: state.firstUserTitle,
-    afterLocalCommandCaveat: state.afterLocalCommandCaveat
+    }
   }
 }
 
@@ -96,6 +97,7 @@ const CLAUDE_RECORD_FIELDS: ReadonlySet<string> = new Set([
   'sessionId',
   'timestamp',
   'cwd',
+  'entrypoint',
   'gitBranch',
   'customTitle',
   'aiTitle',
@@ -158,6 +160,9 @@ export function consumeClaudeSessionRecord(
   }
   updateTimeline(accumulator, extractString(record.timestamp))
   updateLatestLocation(accumulator, record)
+  if (typeof record.entrypoint === 'string') {
+    state.headless = (state.headless ?? true) && record.entrypoint === CLAUDE_HEADLESS_ENTRYPOINT
+  }
 
   if (record.type === 'custom-title') {
     accumulator.title = normalizeTitleText(extractString(record.customTitle) ?? '')
@@ -259,7 +264,8 @@ export async function finalizeClaudeSessionParseState(
   }
   // A rename (custom-title) or Claude's generated name is the session's own; prompts and metadata are stand-ins.
   const titleKind = snapshot.accumulator.title || snapshot.generatedTitle ? 'named' : 'fallback'
-  return finalizeSession(snapshot.accumulator, platform, { ...options, titleKind })
+  const session = finalizeSession(snapshot.accumulator, platform, { ...options, titleKind })
+  return session && snapshot.headless === true ? { ...session, launchedHeadless: true } : session
 }
 
 export function createClaudeSessionResumeState(

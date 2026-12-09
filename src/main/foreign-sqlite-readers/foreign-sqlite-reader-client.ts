@@ -28,6 +28,13 @@ import {
   type OpenCodePromptFailureResult
 } from './opencode-prompt-failure-result'
 
+import {
+  codexThreadStatesUnreadable,
+  parseCodexThreadStatesRead,
+  type CodexThreadStatesQuery,
+  type CodexThreadStatesRead
+} from './codex-thread-states-result'
+
 // Foreign SQLite opens can block on WAL rebuilds; isolate each reader so slow databases cannot stall main or peers.
 
 const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
@@ -36,7 +43,9 @@ const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
   openCodeBinderSessions: 60_000,
   openCodePromptFailure: 2_000,
   // Same WAL-rebuild margin as Cursor; the usage poll waits on this read.
-  openCodeGoCredential: 10_000
+  openCodeGoCredential: 10_000,
+  // The history list waits on this read; rows stay unmarked if it is slow.
+  codexThreadStates: 5_000
 }
 // Keep workers alive across nearby reads without pinning an idle isolate permanently.
 const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
@@ -44,7 +53,8 @@ const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
   // Unchanged binder polls skip the worker via file stats, so 30s covers active bursts.
   openCodeBinderSessions: 30_000,
   openCodePromptFailure: 30_000,
-  openCodeGoCredential: 30_000
+  openCodeGoCredential: 30_000,
+  codexThreadStates: 30_000
 }
 const MAX_CONSECUTIVE_DEATHS = 2
 const MAX_QUEUED_READS = 8
@@ -149,6 +159,7 @@ export class ForeignSqliteReaderClient {
   private readonly openCodeBinderSessions: ForeignSqliteReaderLane<BinderSessionRow[]>
   private readonly openCodePromptFailure: ForeignSqliteReaderLane<OpenCodePromptFailureResult>
   private readonly openCodeGoCredential: ForeignSqliteReaderLane<OpenCodeGoStoredCredentialRead>
+  private readonly codexThreadStates: ForeignSqliteReaderLane<CodexThreadStatesRead>
 
   constructor(options: {
     workerFactory: WorkerThreadFactory
@@ -187,6 +198,12 @@ export class ForeignSqliteReaderClient {
       openCodeGoStoredCredentialUnreadable,
       settings('openCodeGoCredential')
     )
+    this.codexThreadStates = new ForeignSqliteReaderLane(
+      'codexThreadStates',
+      parseCodexThreadStatesRead,
+      codexThreadStatesUnreadable,
+      settings('codexThreadStates')
+    )
   }
 
   readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
@@ -220,6 +237,18 @@ export class ForeignSqliteReaderClient {
     this.openCodeBinderSessions.dispose()
     this.openCodePromptFailure.dispose()
     this.openCodeGoCredential.dispose()
+    this.codexThreadStates.dispose()
+  }
+
+  readCodexThreadStates(query: CodexThreadStatesQuery): Promise<CodexThreadStatesRead> {
+    const key = JSON.stringify([query.dbPath, query.threadIds, query.appThreads === true])
+    return this.codexThreadStates.read(key, (id) => ({
+      id,
+      kind: 'codexThreadStates',
+      dbPath: query.dbPath,
+      threadIds: query.threadIds,
+      appThreads: query.appThreads === true
+    }))
   }
 
   readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
