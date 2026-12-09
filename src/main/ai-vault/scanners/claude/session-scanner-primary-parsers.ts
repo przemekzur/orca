@@ -29,14 +29,14 @@ import { addSessionContent } from '../../parsing/session-scanner-messages'
 import { countSubagentTranscripts } from './session-scanner-subagent-transcripts'
 import { claudeHarnessTurnTitle } from './claude-harness-turn-title'
 import { asRecord } from '../../parsing/session-record-fields'
-import { claudeUsageTotal } from '../../parsing/session-scanner-token-values'
+import { claudeResponseUsageDelta, type ClaudeUsageTokens } from './claude-response-usage'
 import {
   extractMessageText,
   normalizeTitleText
 } from '../../parsing/session-scanner-text-normalization'
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { readJsonObjectMembers } from '../../parsing/session-json-object'
-import { CLAUDE_HEADLESS_ENTRYPOINT } from '../../../../shared/agent-launch/startup/claude-chat-entrypoint'
+import { stillHeadless } from '../../../../shared/agent-launch/startup/claude-chat-entrypoint'
 import {
   CLAUDE_SYNTHETIC_METADATA_FIELDS,
   CLAUDE_SYNTHETIC_MODEL,
@@ -57,6 +57,8 @@ export type ClaudeSessionParseState = {
   firstUserTitle: string | null
   afterLocalCommandCaveat: boolean
   headless: boolean | null // false once any turn came from an interactive client
+  // Usage already counted per recent response; one response spans several lines.
+  responseUsage: Map<string, ClaudeUsageTokens>
 }
 
 export function createClaudeSessionParseState(
@@ -74,7 +76,8 @@ export function createClaudeSessionParseState(
     generatedTitle: null,
     firstUserTitle: null,
     afterLocalCommandCaveat: false,
-    headless: null
+    headless: null,
+    responseUsage: new Map()
   }
 }
 
@@ -87,7 +90,8 @@ export function cloneClaudeSessionParseState(
     accumulator: {
       ...state.accumulator,
       previewMessages: [...state.accumulator.previewMessages]
-    }
+    },
+    responseUsage: new Map(state.responseUsage)
   }
 }
 
@@ -106,6 +110,7 @@ const CLAUDE_RECORD_FIELDS: ReadonlySet<string> = new Set([
   'content',
   'lastPrompt',
   'isMeta',
+  'requestId',
   'message',
   ...CLAUDE_SYNTHETIC_METADATA_FIELDS
 ])
@@ -160,9 +165,7 @@ export function consumeClaudeSessionRecord(
   }
   updateTimeline(accumulator, extractString(record.timestamp))
   updateLatestLocation(accumulator, record)
-  if (typeof record.entrypoint === 'string') {
-    state.headless = (state.headless ?? true) && record.entrypoint === CLAUDE_HEADLESS_ENTRYPOINT
-  }
+  state.headless = stillHeadless(state.headless, record.entrypoint)
 
   if (record.type === 'custom-title') {
     accumulator.title = normalizeTitleText(extractString(record.customTitle) ?? '')
@@ -239,7 +242,7 @@ export function consumeClaudeSessionRecord(
     if (model && model !== CLAUDE_SYNTHETIC_MODEL) {
       accumulator.model = model
     }
-    accumulator.totalTokens += claudeUsageTotal(message?.usage)
+    accumulator.totalTokens += claudeResponseUsageDelta(state.responseUsage, record, message)
   }
 }
 

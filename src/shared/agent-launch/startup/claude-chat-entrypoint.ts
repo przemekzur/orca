@@ -16,3 +16,10 @@ export function withOrcaClaudeChatEntrypoint(
     platform
   )
 }
+
+/** Null until a turn names its entrypoint; false once any turn came from an interactive client. */
+export function stillHeadless(headless: boolean | null, entrypoint: unknown): boolean | null {
+  return typeof entrypoint === 'string'
+    ? (headless ?? true) && entrypoint === CLAUDE_HEADLESS_ENTRYPOINT
+    : headless
+}
